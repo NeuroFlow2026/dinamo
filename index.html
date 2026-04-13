@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DINAMO Assessment · NeuroFlow</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --ink: #1a1814;
+    --ink2: #3d3a35;
+    --muted: #8a8480;
+    --gold: #b8955a;
+    --gold-light: #e8d9c0;
+    --gold-pale: #f7f2ea;
+    --border: #e8e2d8;
+    --willen: #b8955a;
+    --moeten: #6b8f78;
+    --kunnen: #b55e4e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Lato', sans-serif;
+    font-weight: 300;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* =====================
+     ASSESSMENT
+  ===================== */
+  .assessment-wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 24px 64px;
+  }
+
+  .a-header {
+    padding: 24px 0 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 48px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    background: rgba(250,248,245,0.97);
+    backdrop-filter: blur(8px);
+    z-index: 50;
+  }
+
+  .a-prog-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .a-prog-bar {
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .a-prog-fill {
+    height: 100%;
+    background: var(--gold);
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .a-dim-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .a-dim-tag.willen { background: rgba(184,149,90,0.12); color: var(--willen); }
+  .a-dim-tag.moeten { background: rgba(107,143,120,0.12); color: var(--moeten); }
+  .a-dim-tag.kunnen { background: rgba(181,94,78,0.12); color: var(--kunnen); }
+
+  .q-block { animation: qFadeUp 0.4s ease both; }
+
+  @keyframes qFadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 18px;
+    letter-spacing: 0.08em;
+  }
+
+  .q-text {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(19px, 3vw, 24px);
+    font-weight: 700;
+    line-height: 1.38;
+    color: var(--ink);
+    margin-bottom: 40px;
+    letter-spacing: -0.01em;
+  }
+
+  .scale-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .scale-btns {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 36px;
+  }
+
+  .scale-btn {
+    flex: 1;
+    height: 52px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    font-size: 17px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.15s;
+  }
+
+  .scale-btn:hover {
+    border-color: var(--gold);
+    color: var(--ink);
+    background: var(--gold-pale);
+  }
+
+  .scale-btn.selected {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(26,24,20,0.13);
+  }
+
+  .btn-next {
+    padding: 15px 40px;
+    background: var(--ink);
+    color: var(--bg);
+    font-family: 'Lato', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: none;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: opacity 0.2s, transform 0.2s;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(4px);
+  }
+
+  .btn-next.visible {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateY(0);
+  }
+
+  .btn-next:hover { background: var(--ink2); }
+
+  /* =====================
+     RESULTS
+  ===================== */
+  .results-wrap {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 48px 24px 72px;
+  }
+
+  .res-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .res-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 900;
+    line-height: 1.05;
+    color: var(--ink);
+    margin-bottom: 6px;
+    letter-spacing: -0.02em;
+  }
+
+  .res-subtitle {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 44px;
+  }
+
+  /* Score bars */
+  .score-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 44px;
+  }
+
+  .score-row {
+    display: grid;
+    grid-template-columns: 76px 1fr 56px;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .score-dim-label {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .score-row.w .score-dim-label { color: var(--willen); }
+  .score-row.m .score-dim-label { color: var(--moeten); }
+  .score-row.k .score-dim-label { color: var(--kunnen); }
+
+  .score-level {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .score-bar-track {
+    height: 7px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+    width: 0%;
+  }
+  .score-row.w .score-bar-fill { background: var(--willen); }
+  .score-row.m .score-bar-fill { background: var(--moeten); }
+  .score-row.k .score-bar-fill { background: var(--kunnen); }
+
+  .score-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--ink);
+    text-align: right;
+  }
+
+  /* Profile block */
+  .profile-block {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 20px;
+    background: var(--surface);
+  }
+
+  .profile-header {
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--gold-pale);
+  }
+
+  .profile-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .profile-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+
+  .profile-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .profile-body { padding: 22px 24px; }
+
+  .profile-reading {
+    font-size: 15px;
+    color: var(--ink2);
+    line-height: 1.8;
+  }
+  .profile-reading strong { color: var(--ink); font-weight: 700; }
+
+  /* Implications */
+  .implications {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 24px;
+    background: var(--surface);
+  }
+
+  .impl-header {
+    padding: 14px 20px;
+    background: var(--ink);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    color: rgba(250,248,245,0.65);
+    text-transform: uppercase;
+  }
+
+  .impl-item {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .impl-item:last-child { border-bottom: none; }
+
+  .impl-icon { font-size: 15px; flex-shrink: 0; margin-top: 2px; }
+
+  .impl-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-bottom: 3px;
+  }
+  .impl-desc {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .res-note {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--ink2);
+    line-height: 1.7;
+    padding: 18px 20px;
+    background: var(--gold-pale);
+    border: 1px solid var(--gold-light);
+    border-radius: 6px;
+    margin-bottom: 28px;
+  }
+
+  .btn-restart {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    padding: 12px 28px;
+    cursor: pointer;
+    border-radius: 3px;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    width: 100%;
+  }
+  .btn-restart:hover { border-color: var(--muted); color: var(--ink); }
+
+  @media (max-width: 480px) {
+    .assessment-wrap, .results-wrap { padding-left: 16px; padding-right: 16px; }
+    .scale-btn { height: 46px; font-size: 15px; }
+    .score-row { grid-template-columns: 66px 1fr 46px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ASSESSMENT -->
+<div id="screen-assessment" class="screen active">
+  <div class="assessment-wrap">
+    <div class="a-header">
+      <span class="a-prog-text" id="prog-text">1 / 21</span>
+      <div class="a-prog-bar">
+        <div class="a-prog-fill" id="prog-fill" style="width:4.76%"></div>
+      </div>
+      <span class="a-dim-tag willen" id="dim-tag">Volere</span>
+    </div>
+
+    <div class="q-block" id="q-block">
+      <div class="q-meta" id="q-meta">Domanda 01</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="scale-labels">
+        <span>Per niente d'accordo</span>
+        <span>Completamente d'accordo</span>
+      </div>
+      <div class="scale-btns">
+        <button class="scale-btn" onclick="pick(1)">1</button>
+        <button class="scale-btn" onclick="pick(2)">2</button>
+        <button class="scale-btn" onclick="pick(3)">3</button>
+        <button class="scale-btn" onclick="pick(4)">4</button>
+        <button class="scale-btn" onclick="pick(5)">5</button>
+      </div>
+      <button class="btn-next" id="btn-next" onclick="nextQ()">Continua →</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div id="screen-results" class="screen">
+  <div class="results-wrap">
+    <div class="res-label">Il tuo profilo DINAMO</div>
+    <h2 class="res-title" id="res-title">—</h2>
+    <p class="res-subtitle" id="res-subtitle">—</p>
+
+    <div class="score-bars">
+      <div class="score-row w">
+        <div><div class="score-dim-label">Volere</div><div class="score-level" id="lev-w">—</div></div>
+        <div class="score-bar-track"><div class="score-bar-fill" id="bar-w"></div></div>
+        <div class="score-pct" id="pct-w">—</div>
+      </div>
+      <div class="score-row m">
+        <div><div class="score-dim-label">Dovere</div><div class="score-level" id="lev-m">—</div></div>
+        <div class="score-bar-track"><div class="score-bar-fill" id="bar-m"></div></div>
+        <div class="score-pct" id="pct-m">—</div>
+      </div>
+      <div class="score-row k">
+        <div><div class="score-dim-label">Potere</div><div class="score-level" id="lev-k">—</div></div>
+        <div class="score-bar-track"><div class="score-bar-fill" id="bar-k"></div></div>
+        <div class="score-pct" id="pct-k">—</div>
+      </div>
+    </div>
+
+    <div class="profile-block">
+      <div class="profile-header">
+        <div class="profile-tag">Lettura del profilo</div>
+        <div class="profile-name" id="profile-name">—</div>
+        <div class="profile-sub" id="profile-sub">—</div>
+      </div>
+      <div class="profile-body">
+        <div class="profile-reading" id="profile-reading">—</div>
+      </div>
+    </div>
+
+    <div class="implications">
+      <div class="impl-header">↳ Come questo orienta il tuo percorso NeuroFlow</div>
+      <div id="impl-list"></div>
+    </div>
+
+    <div class="res-note">
+      Porta questi risultati alla tua prossima sessione con Christian. Serviranno a calibrare le sessioni del secondo blocco — su quale dimensione concentrare più tempo e profondità di lavoro.
+    </div>
+
+    <button class="btn-restart" onclick="restart()">← Ripeti l'assessment</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  { text: "Quando penso ai cambiamenti che voglio apportare alla mia vita o al mio lavoro, sento genuina motivazione — non solo pressione esterna.", dim: "willen" },
+  { text: "Vedo i cambiamenti che devo affrontare come un'opportunità, non come una minaccia o un problema da gestire.", dim: "willen" },
+  { text: "Sono disposto a uscire dalla mia zona di comfort anche quando questo mi provoca disagio o incertezza.", dim: "willen" },
+  { text: "I vantaggi del cambiamento che sto considerando superano chiaramente, ai miei occhi, ciò che perdo o lascio andare.", dim: "willen" },
+  { text: "Quando immagino la versione di me stesso post-cambiamento, quello che vedo mi entusiasma.", dim: "willen" },
+  { text: "Sono disposto a mettere in discussione abitudini e modalità operative che funzionano abbastanza bene, ma non abbastanza.", dim: "willen" },
+  { text: "Il cambiamento che sto considerando è allineato con chi voglio diventare — non solo con cosa voglio ottenere.", dim: "willen" },
+  { text: "Sento una pressione concreta — dai risultati, dalle circostanze o dalle persone intorno a me — che rende il cambiamento non più rinviabile.", dim: "moeten" },
+  { text: "Le persone importanti per me (partner, soci, team) si aspettano che io cambi qualcosa nel modo in cui lavoro o gestisco le mie energie.", dim: "moeten" },
+  { text: "Se non cambio nei prossimi mesi, le conseguenze sul mio business o sulla mia salute saranno tangibili e misurabili.", dim: "moeten" },
+  { text: "Il contesto in cui opero sta cambiando in un modo che richiede che io cambi per primo.", dim: "moeten" },
+  { text: "Sento che il tempo per agire è adesso: non tra un anno, non quando le cose si stabilizzano — adesso.", dim: "moeten" },
+  { text: "Ho già rimandato questo cambiamento abbastanza a lungo da renderlo urgente.", dim: "moeten" },
+  { text: "Il costo di non cambiare — in energia, performance o relazioni — è già visibile nella mia vita quotidiana.", dim: "moeten" },
+  { text: "Ho le risorse — tempo, energia, supporto — necessarie per intraprendere un percorso di cambiamento strutturato.", dim: "kunnen" },
+  { text: "Ho già dimostrato in passato di riuscire a cambiare abitudini o comportamenti radicati quando mi sono impegnato con metodo.", dim: "kunnen" },
+  { text: "So riconoscere quando il mio corpo o il mio sistema nervoso stanno segnalando saturazione, e so come intervenire.", dim: "kunnen" },
+  { text: "Ho fiducia nelle mie capacità di mantenere i cambiamenti nel tempo, non solo di iniziarli.", dim: "kunnen" },
+  { text: "In questo momento della mia vita, ho la stabilità necessaria per investire energie in un percorso di sviluppo personale.", dim: "kunnen" },
+  { text: "Quando un cambiamento incontra un ostacolo, tendenzialmente trovo soluzioni piuttosto che tornare alle vecchie abitudini.", dim: "kunnen" },
+  { text: "Ho una rete di supporto — persone o strumenti — su cui posso contare durante un percorso di cambiamento.", dim: "kunnen" },
+];
+
+const dimLabels = { willen:'Volere', moeten:'Dovere', kunnen:'Potere' };
+let curr = 0, answers = [], sel = null;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function renderQ() {
+  const q = questions[curr];
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-meta').textContent = `Domanda ${String(curr+1).padStart(2,'0')}`;
+  document.getElementById('prog-text').textContent = `${curr+1} / 21`;
+  document.getElementById('prog-fill').style.width = `${((curr+1)/21)*100}%`;
+  const tag = document.getElementById('dim-tag');
+  tag.textContent = dimLabels[q.dim];
+  tag.className = `a-dim-tag ${q.dim}`;
+  document.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('selected'));
+  sel = null;
+  document.getElementById('btn-next').classList.remove('visible');
+  const block = document.getElementById('q-block');
+  block.style.animation = 'none';
+  block.offsetHeight;
+  block.style.animation = 'qFadeUp 0.35s ease both';
+}
+
+function pick(v) {
+  sel = v;
+  document.querySelectorAll('.scale-btn').forEach((b,i) => b.classList.toggle('selected', i+1===v));
+  document.getElementById('btn-next').classList.add('visible');
+}
+
+function nextQ() {
+  if (sel === null) return;
+  answers.push({ dim: questions[curr].dim, score: sel });
+  if (curr < questions.length - 1) { curr++; renderQ(); }
+  else showResults();
+}
+
+function avg(arr) { return arr.reduce((a,b)=>a+b,0)/arr.length; }
+function pct(a)   { return Math.round((a-1)/4*100); }
+function level(p) { return p>=75 ? 'Elevata' : p>=50 ? 'Moderata' : 'Bassa'; }
+function hi(v)    { return v>=70; }
+function lo(v)    { return v<50; }
+
+function showResults() {
+  const sc = { willen:[], moeten:[], kunnen:[] };
+  answers.forEach(a => sc[a.dim].push(a.score));
+  const w = pct(avg(sc.willen));
+  const m = pct(avg(sc.moeten));
+  const k = pct(avg(sc.kunnen));
+
+  showScreen('screen-results');
+
+  setTimeout(() => {
+    document.getElementById('bar-w').style.width = w+'%';
+    document.getElementById('bar-m').style.width = m+'%';
+    document.getElementById('bar-k').style.width = k+'%';
+  }, 200);
+
+  document.getElementById('pct-w').textContent = w+'%';
+  document.getElementById('pct-m').textContent = m+'%';
+  document.getElementById('pct-k').textContent = k+'%';
+  document.getElementById('lev-w').textContent = level(w);
+  document.getElementById('lev-m').textContent = level(m);
+  document.getElementById('lev-k').textContent = level(k);
+
+  const p = getProfile(w,m,k);
+  document.getElementById('res-title').textContent = p.name;
+  document.getElementById('res-subtitle').textContent = p.sub;
+  document.getElementById('profile-name').textContent = p.name;
+  document.getElementById('profile-sub').textContent = p.sub;
+  document.getElementById('profile-reading').innerHTML = p.reading;
+  document.getElementById('impl-list').innerHTML = getImplications(w,m,k);
+}
+
+function getProfile(w,m,k) {
+  if (hi(w)&&hi(m)&&hi(k)) return { name:'Pronto al cambiamento', sub:'Tutte e tre le dimensioni sono solide.', reading:'Il tuo sistema è allineato: vuoi cambiare, senti l\'urgenza e hai fiducia nelle tue capacità. <strong>Il rischio non è la motivazione — è la sostenibilità.</strong> Gli imprenditori con questo profilo tendono a partire forte e saturare il sistema nervoso nelle prime settimane. Il lavoro NeuroFlow sarà calibrare il ritmo, non accendere il fuoco.' };
+  if (hi(w)&&hi(m)&&lo(k)) return { name:'Motivato ma insicuro', sub:'Vuoi e senti l\'urgenza — ma la fiducia in te stesso frena.', reading:'Hai tutta la spinta per cambiare, ma qualcosa dice che non ce la farai. <strong>Questo pattern è quasi sempre accompagnato da dominanza simpatica cronica</strong> — il sistema nervoso in allerta permanente riduce la percezione delle proprie capacità. Il lavoro inizia dal recupero fisiologico, prima di qualunque piano d\'azione.' };
+  if (hi(w)&&lo(m)&&hi(k)) return { name:'Capace senza urgenza', sub:'Vuoi e puoi — ma non senti ancora che è il momento.', reading:'Hai la volontà e le risorse, ma non la scintilla dell\'urgenza. Questo porta a cicli di inizio-interruzione. <strong>Il lavoro NeuroFlow renderà visibili le conseguenze del non-cambiamento</strong> attraverso dati concreti — HRV, recupero, performance — abbastanza tangibili da creare urgenza reale.' };
+  if (lo(w)&&hi(m)&&hi(k)) return { name:'Capace ma resistente', sub:'Senti la pressione e hai le risorse — ma qualcosa dentro non vuole.', reading:'Hai le capacità. Ma qualcosa frena: forse una perdita d\'identità, forse paura del nuovo sé. <strong>Questa è la dimensione psico-emotiva del metodo.</strong> Senza lavorare su questo strato, qualunque intervento comportamentale resterà temporaneo.' };
+  if (hi(w)&&lo(m)&&lo(k)) return { name:'Il sognatore bloccato', sub:'La volontà c\'è, ma mancano urgenza e fiducia in sé.', reading:'Il profilo del "lo farò quando sarà il momento giusto" — che tende a non arrivare mai. <strong>Il lavoro è duplice:</strong> costruire autoefficacia attraverso piccole vittorie misurabili e creare urgenza basata su dati concreti, non su pressioni esterne.' };
+  if (lo(w)&&hi(m)&&lo(k)) return { name:'Sotto pressione senza direzione', sub:'Senti che devi — ma non vuoi davvero e non ti senti capace.', reading:'Stai cercando di cambiare perché "devi" — non perché lo vuoi. Questo porta a compliance superficiale e ricaduta rapida. <strong>Il primo passo non è l\'azione — è la chiarezza sul perché.</strong> Il percorso inizia dal recupero fisiologico e dalla riconnessione con i tuoi valori.' };
+  if (lo(w)&&lo(m)&&hi(k)) return { name:'Potenziale inespresso', sub:'Hai le capacità — ma non senti né la voglia né l\'urgenza.', reading:'Sai di avere le risorse, ma né la motivazione interna né la pressione esterna sono abbastanza forti. <strong>Prima di qualunque intervento pratico serve un lavoro sulla visione</strong> — cosa vuoi costruire? Qual è il costo reale di restare dove sei?' };
+  return { name:'Profilo bilanciato', sub:'Punteggi equilibrati su tutte e tre le dimensioni.', reading:'Non ci sono blocchi netti — ma nemmeno una spinta dominante. <strong>Il percorso NeuroFlow lavorerà su tutti e tre i livelli in modo progressivo</strong>, amplificando ciò che funziona già e rinforzando le aree più fragili attraverso dati misurabili.' };
+}
+
+function getImplications(w,m,k) {
+  const items = [
+    { icon:'⚡', label:'Sessione Biochimica · Blocco 2', desc: lo(k) ? 'Priorità alta. Con autoefficacia bassa il recupero fisiologico viene prima del protocollo di performance. Protocollo nutrizionale e ossido nitrico dopo stabilizzazione.' : 'Ottimizzazione. Protocollo nutrizionale e ossido nitrico calibrati sul tuo profilo energetico.' },
+    { icon:'🏃', label:'Sessione Biomeccanica · Blocco 2', desc: lo(k) ? 'Movimento come recupero. Stretching e mobilità per riportare il corpo in uno stato di sicurezza prima di qualunque lavoro di performance.' : 'Movimento come amplificatore. Sport e attivazione per consolidare il pattern fisiologico in costruzione.' },
+    { icon:'🧠', label:'Sessione Psico-emotiva · Blocco 2', desc: lo(w) ? 'Priorità alta. Il lavoro esplora le resistenze profonde, le convinzioni sull\'identità e il costo percepito del cambiamento.' : 'Consolidamento. Rendere permanenti le nuove modalità operative attraverso la regolazione del sistema nervoso.' },
+    { icon:'📊', label:'Utilizzo dei dati HRV', desc: lo(m) ? 'I dati HRV diventeranno il tuo motivatore concreto. Vedere il recupero migliorare settimana su settimana è più persuasivo di qualunque argomento sull\'urgenza.' : 'I dati HRV validano oggettivamente la tua disponibilità al cambiamento — il linguaggio del corpo, non delle intenzioni.' },
+  ];
+  return items.map(i => `<div class="impl-item"><div class="impl-icon">${i.icon}</div><div><div class="impl-label">${i.label}</div><div class="impl-desc">${i.desc}</div></div></div>`).join('');
+}
+
+function restart() {
+  curr = 0; answers = []; sel = null;
+  showScreen('screen-assessment');
+  renderQ();
+}
+
+// Start immediately
+renderQ();
+</script>
+</body>
+</html>

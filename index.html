@@ -552,9 +552,19 @@ function nextQ() {
 
 function avg(arr) { return arr.reduce((a,b)=>a+b,0)/arr.length; }
 function pct(a)   { return Math.round((a-1)/4*100); }
-function level(p) { return p>=75 ? 'Elevata' : p>=50 ? 'Moderata' : 'Bassa'; }
-function hi(v)    { return v>=70; }
-function lo(v)    { return v<50; }
+function level(p) { return p>=65 ? 'Elevata' : p>=40 ? 'Moderata' : 'Bassa'; }
+
+function classifyDims(w,m,k) {
+  const mean = (w+m+k)/3;
+  const spread = Math.max(w,m,k) - Math.min(w,m,k);
+  if (spread < 12) return { w:'mid', m:'mid', k:'mid' };
+  const t = spread > 28 ? 10 : 8;
+  return {
+    w: w >= mean+t ? 'hi' : w <= mean-t ? 'lo' : 'mid',
+    m: m >= mean+t ? 'hi' : m <= mean-t ? 'lo' : 'mid',
+    k: k >= mean+t ? 'hi' : k <= mean-t ? 'lo' : 'mid',
+  };
+}
 
 function showResults() {
   const sc = { willen:[], moeten:[], kunnen:[] };
@@ -562,6 +572,7 @@ function showResults() {
   const w = pct(avg(sc.willen));
   const m = pct(avg(sc.moeten));
   const k = pct(avg(sc.kunnen));
+  const dims = classifyDims(w,m,k);
 
   showScreen('screen-results');
 
@@ -578,32 +589,64 @@ function showResults() {
   document.getElementById('lev-m').textContent = level(m);
   document.getElementById('lev-k').textContent = level(k);
 
-  const p = getProfile(w,m,k);
+  const p = getProfile(dims, w, m, k);
   document.getElementById('res-title').textContent = p.name;
   document.getElementById('res-subtitle').textContent = p.sub;
   document.getElementById('profile-name').textContent = p.name;
   document.getElementById('profile-sub').textContent = p.sub;
   document.getElementById('profile-reading').innerHTML = p.reading;
-  document.getElementById('impl-list').innerHTML = getImplications(w,m,k);
+  document.getElementById('impl-list').innerHTML = getImplications(dims);
 }
 
-function getProfile(w,m,k) {
-  if (hi(w)&&hi(m)&&hi(k)) return { name:'Pronto al cambiamento', sub:'Tutte e tre le dimensioni sono solide.', reading:'Il tuo sistema è allineato: vuoi cambiare, senti l\'urgenza e hai fiducia nelle tue capacità. <strong>Il rischio non è la motivazione — è la sostenibilità.</strong> Gli imprenditori con questo profilo tendono a partire forte e saturare il sistema nervoso nelle prime settimane. Il lavoro NeuroFlow sarà calibrare il ritmo, non accendere il fuoco.' };
-  if (hi(w)&&hi(m)&&lo(k)) return { name:'Motivato ma insicuro', sub:'Vuoi e senti l\'urgenza — ma la fiducia in te stesso frena.', reading:'Hai tutta la spinta per cambiare, ma qualcosa dice che non ce la farai. <strong>Questo pattern è quasi sempre accompagnato da dominanza simpatica cronica</strong> — il sistema nervoso in allerta permanente riduce la percezione delle proprie capacità. Il lavoro inizia dal recupero fisiologico, prima di qualunque piano d\'azione.' };
-  if (hi(w)&&lo(m)&&hi(k)) return { name:'Capace senza urgenza', sub:'Vuoi e puoi — ma non senti ancora che è il momento.', reading:'Hai la volontà e le risorse, ma non la scintilla dell\'urgenza. Questo porta a cicli di inizio-interruzione. <strong>Il lavoro NeuroFlow renderà visibili le conseguenze del non-cambiamento</strong> attraverso dati concreti — HRV, recupero, performance — abbastanza tangibili da creare urgenza reale.' };
-  if (lo(w)&&hi(m)&&hi(k)) return { name:'Capace ma resistente', sub:'Senti la pressione e hai le risorse — ma qualcosa dentro non vuole.', reading:'Hai le capacità. Ma qualcosa frena: forse una perdita d\'identità, forse paura del nuovo sé. <strong>Questa è la dimensione psico-emotiva del metodo.</strong> Senza lavorare su questo strato, qualunque intervento comportamentale resterà temporaneo.' };
-  if (hi(w)&&lo(m)&&lo(k)) return { name:'Il sognatore bloccato', sub:'La volontà c\'è, ma mancano urgenza e fiducia in sé.', reading:'Il profilo del "lo farò quando sarà il momento giusto" — che tende a non arrivare mai. <strong>Il lavoro è duplice:</strong> costruire autoefficacia attraverso piccole vittorie misurabili e creare urgenza basata su dati concreti, non su pressioni esterne.' };
-  if (lo(w)&&hi(m)&&lo(k)) return { name:'Sotto pressione senza direzione', sub:'Senti che devi — ma non vuoi davvero e non ti senti capace.', reading:'Stai cercando di cambiare perché "devi" — non perché lo vuoi. Questo porta a compliance superficiale e ricaduta rapida. <strong>Il primo passo non è l\'azione — è la chiarezza sul perché.</strong> Il percorso inizia dal recupero fisiologico e dalla riconnessione con i tuoi valori.' };
-  if (lo(w)&&lo(m)&&hi(k)) return { name:'Potenziale inespresso', sub:'Hai le capacità — ma non senti né la voglia né l\'urgenza.', reading:'Sai di avere le risorse, ma né la motivazione interna né la pressione esterna sono abbastanza forti. <strong>Prima di qualunque intervento pratico serve un lavoro sulla visione</strong> — cosa vuoi costruire? Qual è il costo reale di restare dove sei?' };
-  return { name:'Profilo bilanciato', sub:'Punteggi equilibrati su tutte e tre le dimensioni.', reading:'Non ci sono blocchi netti — ma nemmeno una spinta dominante. <strong>Il percorso NeuroFlow lavorerà su tutti e tre i livelli in modo progressivo</strong>, amplificando ciò che funziona già e rinforzando le aree più fragili attraverso dati misurabili.' };
+function getProfile(d, w, m, k) {
+  const hi = x => x === 'hi';
+  const lo = x => x === 'lo';
+  const mid = x => x === 'mid';
+
+  // Tutti alti o tutti nella media alta
+  if (!lo(d.w) && !lo(d.m) && !lo(d.k) && w>=55 && m>=55 && k>=55)
+    return { name:'Pronto al cambiamento', sub:'Tutte e tre le dimensioni sono solide.', reading:'Il tuo sistema è allineato: vuoi cambiare, senti l\'urgenza e hai fiducia nelle tue capacità. <strong>Il rischio non è la motivazione — è la sostenibilità.</strong> Gli imprenditori con questo profilo tendono a partire forte e saturare il sistema nervoso nelle prime settimane. Il lavoro NeuroFlow sarà calibrare il ritmo, non accendere il fuoco.' };
+
+  // POTERE è la dimensione più bassa
+  if (lo(d.k) && !lo(d.w) && !lo(d.m))
+    return { name:'Motivato ma insicuro', sub:'Vuoi e senti l\'urgenza — ma la fiducia in te stesso frena.', reading:'Hai tutta la spinta per cambiare, ma qualcosa dice che non ce la farai. <strong>Questo pattern è quasi sempre accompagnato da dominanza simpatica cronica</strong> — il sistema nervoso in allerta permanente riduce la percezione delle proprie capacità. Il lavoro inizia dal recupero fisiologico, prima di qualunque piano d\'azione.' };
+
+  // DOVERE è la dimensione più bassa
+  if (lo(d.m) && !lo(d.w) && !lo(d.k))
+    return { name:'Capace senza urgenza', sub:'Vuoi e puoi — ma non senti ancora che è il momento.', reading:'Hai la volontà e le risorse, ma non la scintilla dell\'urgenza. Questo porta a cicli di inizio-interruzione. <strong>Il lavoro NeuroFlow renderà visibili le conseguenze del non-cambiamento</strong> attraverso dati concreti — HRV, recupero, performance — abbastanza tangibili da creare urgenza reale.' };
+
+  // VOLERE è la dimensione più bassa
+  if (lo(d.w) && !lo(d.m) && !lo(d.k))
+    return { name:'Capace ma resistente', sub:'Senti la pressione e hai le risorse — ma qualcosa dentro non vuole.', reading:'Hai le capacità. Ma qualcosa frena: forse una perdita d\'identità, forse paura del nuovo sé. <strong>Questa è la dimensione psico-emotiva del metodo.</strong> Senza lavorare su questo strato, qualunque intervento comportamentale resterà temporaneo.' };
+
+  // VOLERE alto, DOVERE e POTERE bassi
+  if (hi(d.w) && lo(d.m) && lo(d.k))
+    return { name:'Il sognatore bloccato', sub:'La volontà c\'è, ma mancano urgenza e fiducia in sé.', reading:'Il profilo del "lo farò quando sarà il momento giusto" — che tende a non arrivare mai. <strong>Il lavoro è duplice:</strong> costruire autoefficacia attraverso piccole vittorie misurabili e creare urgenza basata su dati concreti, non su pressioni esterne.' };
+
+  // DOVERE alto, VOLERE e POTERE bassi
+  if (hi(d.m) && lo(d.w) && lo(d.k))
+    return { name:'Sotto pressione senza direzione', sub:'Senti che devi — ma non vuoi davvero e non ti senti capace.', reading:'Stai cercando di cambiare perché "devi" — non perché lo vuoi. Questo porta a compliance superficiale e ricaduta rapida. <strong>Il primo passo non è l\'azione — è la chiarezza sul perché.</strong> Il percorso inizia dal recupero fisiologico e dalla riconnessione con i tuoi valori.' };
+
+  // POTERE alto, VOLERE e DOVERE bassi
+  if (hi(d.k) && lo(d.w) && lo(d.m))
+    return { name:'Potenziale inespresso', sub:'Hai le capacità — ma non senti né la voglia né l\'urgenza.', reading:'Sai di avere le risorse, ma né la motivazione interna né la pressione esterna sono abbastanza forti. <strong>Prima di qualunque intervento pratico serve un lavoro sulla visione</strong> — cosa vuoi costruire? Qual è il costo reale di restare dove sei?' };
+
+  // Trova la dimensione più bassa in assoluto come fallback
+  const minVal = Math.min(w,m,k);
+  if (minVal === k)
+    return { name:'Motivato ma insicuro', sub:'La fiducia nelle tue capacità è la dimensione più fragile.', reading:'Hai motivazione e senso di urgenza, ma la fiducia in te stesso è il freno principale. <strong>Il lavoro parte dal recupero fisiologico</strong> — il sistema nervoso sotto pressione cronica riduce la percezione delle proprie capacità. I dati HRV lo renderanno visibile.' };
+  if (minVal === m)
+    return { name:'Capace senza urgenza', sub:'L\'urgenza percepita è la dimensione più fragile.', reading:'Vuoi e puoi cambiare, ma non senti ancora la pressione per farlo adesso. <strong>Il lavoro NeuroFlow creerà urgenza reale attraverso dati misurabili</strong> — non pressione esterna, ma consapevolezza concreta del costo del non-cambiare.' };
+  return { name:'Capace ma resistente', sub:'La motivazione interiore è la dimensione più fragile.', reading:'Hai le risorse e senti la pressione, ma la motivazione interiore è il punto più debole. <strong>Il lavoro sulla dimensione psico-emotiva</strong> — identità, convinzioni, paura del cambiamento — sarà il cuore del percorso.' };
 }
 
-function getImplications(w,m,k) {
+function getImplications(d) {
+  const lo = x => x === 'lo';
   const items = [
-    { icon:'⚡', label:'Sessione Biochimica · Blocco 2', desc: lo(k) ? 'Priorità alta. Con autoefficacia bassa il recupero fisiologico viene prima del protocollo di performance. Protocollo nutrizionale e ossido nitrico dopo stabilizzazione.' : 'Ottimizzazione. Protocollo nutrizionale e ossido nitrico calibrati sul tuo profilo energetico.' },
-    { icon:'🏃', label:'Sessione Biomeccanica · Blocco 2', desc: lo(k) ? 'Movimento come recupero. Stretching e mobilità per riportare il corpo in uno stato di sicurezza prima di qualunque lavoro di performance.' : 'Movimento come amplificatore. Sport e attivazione per consolidare il pattern fisiologico in costruzione.' },
-    { icon:'🧠', label:'Sessione Psico-emotiva · Blocco 2', desc: lo(w) ? 'Priorità alta. Il lavoro esplora le resistenze profonde, le convinzioni sull\'identità e il costo percepito del cambiamento.' : 'Consolidamento. Rendere permanenti le nuove modalità operative attraverso la regolazione del sistema nervoso.' },
-    { icon:'📊', label:'Utilizzo dei dati HRV', desc: lo(m) ? 'I dati HRV diventeranno il tuo motivatore concreto. Vedere il recupero migliorare settimana su settimana è più persuasivo di qualunque argomento sull\'urgenza.' : 'I dati HRV validano oggettivamente la tua disponibilità al cambiamento — il linguaggio del corpo, non delle intenzioni.' },
+    { icon:'⚡', label:'Sessione Biochimica · Blocco 2', desc: lo(d.k) ? 'Priorità alta. Con autoefficacia bassa il recupero fisiologico viene prima del protocollo di performance. Protocollo nutrizionale e ossido nitrico dopo stabilizzazione.' : 'Ottimizzazione. Protocollo nutrizionale e ossido nitrico calibrati sul tuo profilo energetico.' },
+    { icon:'🏃', label:'Sessione Biomeccanica · Blocco 2', desc: lo(d.k) ? 'Movimento come recupero. Stretching e mobilità per riportare il corpo in uno stato di sicurezza prima di qualunque lavoro di performance.' : 'Movimento come amplificatore. Sport e attivazione per consolidare il pattern fisiologico in costruzione.' },
+    { icon:'🧠', label:'Sessione Psico-emotiva · Blocco 2', desc: lo(d.w) ? 'Priorità alta. Il lavoro esplora le resistenze profonde, le convinzioni sull\'identità e il costo percepito del cambiamento.' : 'Consolidamento. Rendere permanenti le nuove modalità operative attraverso la regolazione del sistema nervoso.' },
+    { icon:'📊', label:'Utilizzo dei dati HRV', desc: lo(d.m) ? 'I dati HRV diventeranno il tuo motivatore concreto. Vedere il recupero migliorare settimana su settimana è più persuasivo di qualunque argomento sull\'urgenza.' : 'I dati HRV validano oggettivamente la tua disponibilità al cambiamento — il linguaggio del corpo, non delle intenzioni.' },
   ];
   return items.map(i => `<div class="impl-item"><div class="impl-icon">${i.icon}</div><div><div class="impl-label">${i.label}</div><div class="impl-desc">${i.desc}</div></div></div>`).join('');
 }
